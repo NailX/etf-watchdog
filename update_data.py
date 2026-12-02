@@ -174,7 +174,7 @@ def main():
         except Exception: sh = []
         if not sh or sh[-1].get("date") != today:
             sh.append({"date": today, "s": {it["code"]: it.get("shares_yi") for it in items}})
-            sh = sh[-250:]
+            sh = sh[-400:]
             json.dump(sh, open(hp, "w"))
         snap["shares_history"] = sh
     os.makedirs(os.path.dirname(SNAP), exist_ok=True)
