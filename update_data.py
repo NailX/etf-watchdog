@@ -168,15 +168,18 @@ def main():
             "verdict_level": lv, "verdict": verdict, "total_amount_yi": round(tot_amt, 1),
             "total_net": round(tot_net, 1), "mult_weighted": round(mult_w, 2), "net300": round(n300, 1),
             "items": items}
-    if tmin >= 900:  # 收盘后累积份额历史(前端份额图数据源)
-        hp = os.path.join(ROOT, "data", "shares_history.json")
-        try: sh = json.load(open(hp))
-        except Exception: sh = []
-        if not sh or sh[-1].get("date") != today:
+    hp = os.path.join(ROOT, "data", "shares_history.json")
+    try: sh = json.load(open(hp))
+    except Exception: sh = []
+    if tmin >= 900:
+        # 收盘后累积份额历史(前端份额图数据源)；core 20 只有残缺份额时不写入，留给次日/下次补全
+        core_ok = all(it.get("shares_yi") is not None for it in items if it["code"] in HUIJIN)
+        if core_ok and (not sh or sh[-1].get("date") != today):
             sh.append({"date": today, "s": {it["code"]: it.get("shares_yi") for it in items}})
             sh = sh[-400:]
             json.dump(sh, open(hp, "w"))
-        snap["shares_history"] = sh
+    # 全天候附带份额历史，保证盘中/盘前打开页面时份额变化图与加仓指数图均可查看
+    snap["shares_history"] = sh
     os.makedirs(os.path.dirname(SNAP), exist_ok=True)
     js = "window.SNAPSHOT = " + json.dumps(snap, ensure_ascii=False) + ";\n"
     open(SNAP, "w").write(js)
@@ -196,7 +199,9 @@ def try_push(js, now):
     due = now.timestamp() - last.get("t", 0) > 300
     if not changed or not due:
         return False
-    subprocess.run(["git", "-C", ROOT, "add", "data/snapshot.js"], check=True)
+    for path in ("data/snapshot.js", "data/shares_history.json"):
+        if os.path.exists(os.path.join(ROOT, path)):
+            subprocess.run(["git", "-C", ROOT, "add", path], check=True)
     if subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--quiet"]).returncode == 0:
         return False
     subprocess.run(["git", "-C", ROOT, "commit", "-m", f"snapshot {now.strftime('%m%d %H:%M')}"], check=True)

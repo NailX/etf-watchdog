@@ -246,7 +246,7 @@ svg{display:inline-block;vertical-align:middle}
     <div class="chead">
       <div>
         <div class="ctitle">汪汪队每日份额变化估算</div>
-        <div class="csub">单位：亿份 · 正数净申购，负数净赎回 · 参考口径：日度份额变化均视为汪汪队操作</div>
+        <div class="csub">单位：亿份 · 正数净申购，负数净赎回 · <span id="deltaAsOf"></span></div>
       </div>
       <div class="rng" id="rngDelta" data-target="delta">
         <button data-n="60">3月</button><button data-n="120">6月</button><button data-n="242" class="on">1年</button><button data-n="9999">全部</button>
@@ -259,7 +259,7 @@ svg{display:inline-block;vertical-align:middle}
     <div class="chead">
       <div>
         <div class="ctitle">汪汪队加仓指数估算</div>
-        <div class="csub">区间首日 = 100 · 高于 100 为估算净加仓，低于 100 为估算净减仓</div>
+        <div class="csub">区间首日 = 100 · 高于 100 为估算净加仓，低于 100 为估算净减仓 · <span id="indexAsOf"></span></div>
       </div>
       <div class="rng" id="rngIndex" data-target="index">
         <button data-n="60">3月</button><button data-n="120">6月</button><button data-n="242" class="on">1年</button><button data-n="9999">全部</button>
@@ -394,16 +394,34 @@ function render(){
    加仓指数不用「25年报持仓÷当前份额」的比例口径：信披已停，期初持仓不可验证，
    且 2026 上半年大幅减持后比例锚定会严重失真。改用指数口径：区间首日=100。 */
 var CH_RANGE={delta:242,index:242};   // 交易日根数：60/120/242（约3月/6月/1年），9999=全部
-function sharesDict(){
-  var H={};(S.shares_history||[]).forEach(function(r){H[r.date]=r.s||{};});return H;
-}
 function coreCodes(){
-  var c=S.items.filter(function(i){return i.huijin_yi!=null;}).map(function(i){return i.code;});
+  var items=S.items||[],c=items.filter(function(i){return i.huijin_yi!=null;}).map(function(i){return i.code;});
   return c.length?c:null;
 }
+// 清洗份额史：去重排序，剔除空记录及尾部残缺记录（core 覆盖率<80%视为当日未出全），
+// 若当日尚无完整份额数据，自动回退展示至最近一个完整交易日（前日）
+function cleanShareRows(){
+  var core=coreCodes(),byDate={};
+  (S.shares_history||[]).forEach(function(r){
+    if(!r||!r.date)return;
+    var row=r.s||{},cnt=0,ok=0;
+    Object.keys(row).forEach(function(k){if(row[k]!==null&&row[k]!==undefined&&isFinite(+row[k])){cnt++;if(!core||core.indexOf(k)>=0)ok++;}});
+    if(!cnt)return;
+    if(core&&ok<Math.ceil(core.length*0.8))return;
+    byDate[r.date]=row;
+  });
+  var dates=Object.keys(byDate).sort(),rows=[];
+  dates.forEach(function(d){rows.push({date:d,s:byDate[d]});});
+  return rows;
+}
+function sharesDict(){
+  var H={};cleanShareRows().forEach(function(r){H[r.date]=r.s;});return H;
+}
+function fmtDay(d){return d&&d.length===8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8):d}
 function seriesData(n){
-  var H=sharesDict(),dates=Object.keys(H).sort();
+  var rows=cleanShareRows(),dates=rows.map(function(r){return r.date;});
   if(dates.length<2)return null;
+  var H={};rows.forEach(function(r){H[r.date]=r.s;});
   var core=coreCodes()||Object.keys(H[dates[dates.length-1]]||{});
   n=Math.max(8,Math.min(n||242,dates.length-1));
   // 窗口多带一天，用来算第一根柱子的差值；指数也从这个点起算 100
@@ -418,8 +436,9 @@ function seriesData(n){
   });
   var deltas=[];
   for(var i=1;i<wd.length;i++)deltas.push({date:wd[i],d:tot[i]-tot[i-1]});
-  var base=tot[0]||1;
-  return {dates:wd,deltas:deltas,idx:wd.map(function(d,i){return{date:d,v:100*tot[i]/base}}),bars:deltas.length};
+  var base=tot[0]||1,asOf=wd[wd.length-1];
+  return {dates:wd,deltas:deltas,idx:wd.map(function(d,i){return{date:d,v:100*tot[i]/base}}),bars:deltas.length,
+          asOf:asOf,lagging:!!(S.trade_date&&asOf<S.trade_date)};
 }
 function dShort(d){return d&&d.length===8?d.slice(4,6)+'-'+d.slice(6,8):d}
 // 跨年时只写 月-日 会分不清年份，超过一年跨度改成 YY/MM
@@ -565,6 +584,11 @@ function renderCharts(){
   renderBarChart(bd);
   renderLineChart(ld);
   if(!bd){dn.innerHTML='';en.innerHTML='';return}
+  var asofTxt=bd.lagging
+    ?'截至 <b>'+fmtDay(bd.asOf)+'</b>（前一日 · 当日份额未披露，自动回退）'
+    :'截至 <b>'+fmtDay(bd.asOf)+'</b>';
+  document.getElementById('deltaAsOf').innerHTML=asofTxt;
+  document.getElementById('indexAsOf').innerHTML=asofTxt;
   var b0=bd.dates[0],b1=bd.dates[bd.dates.length-1];
   var l0=ld.dates[0],l1=ld.dates[ld.dates.length-1];
   dn.innerHTML='<b>估算方法：</b>池内 20 只 ETF「当日场内份额 − 上一交易日份额」加总，正数计申购、负数计赎回；'+
