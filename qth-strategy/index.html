@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>国泰海通全天候策略跟踪</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d1117;color:#c9d1d9;padding-bottom:80px}
+.header{background:#161b22;padding:16px 20px;border-bottom:1px solid #30363d;position:sticky;top:0;z-index:100}
+.header h1{font-size:18px;color:#f0f6fc}
+.header p{font-size:12px;color:#8b949e;margin-top:4px}
+.tabbar{display:flex;background:#161b22;border-bottom:1px solid #30363d;overflow-x:auto;position:sticky;top:56px;z-index:99}
+.tabbar button{flex:1;min-width:80px;padding:12px 8px;background:none;border:none;color:#8b949e;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tabbar button.active{color:#58a6ff;border-bottom-color:#58a6ff}
+.page{display:none;padding:16px}
+.page.active{display:block}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-bottom:12px}
+.card h3{font-size:15px;color:#f0f6fc;margin-bottom:12px}
+.rule{padding:10px 0;border-bottom:1px solid #21262d}
+.rule:last-child{border-bottom:none}
+.rule-num{display:inline-block;width:24px;height:24px;background:#58a6ff;color:#0d1117;border-radius:50%;text-align:center;line-height:24px;font-weight:bold;font-size:13px;margin-right:8px}
+.rule-title{font-size:14px;color:#f0f6fc;font-weight:600}
+.rule-desc{font-size:13px;color:#8b949e;margin-top:4px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#21262d;color:#8b949e;padding:8px 6px;text-align:left;font-weight:500}
+td{padding:8px 6px;border-bottom:1px solid #21262d;color:#c9d1d9}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.asset-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;margin:2px}
+.bond{background:#1f6feb33;color:#58a6ff}
+.eq{background:#23863633;color:#3fb950}
+.cmd{background:#9e6a0333;color:#d29922}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.on{background:#23863633;color:#3fb950}
+.off{background:#da363333;color:#f85149}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-item{background:#21262d;border-radius:8px;padding:12px;text-align:center}
+.stat-val{font-size:22px;font-weight:700;color:#f0f6fc}
+.stat-lbl{font-size:11px;color:#8b949e;margin-top:4px}
+.chart-box{position:relative;height:260px}
+.chart-box-tall{position:relative;height:320px}
+.latest-w{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #21262d}
+.latest-w:last-child{border-bottom:none}
+.w-name{font-size:14px;color:#c9d1d9}
+.w-val{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.w-bar{height:6px;border-radius:3px;margin-top:6px;background:#21262d;overflow:hidden}
+.w-fill{height:100%;border-radius:3px}
+.footer{text-align:center;padding:20px;font-size:11px;color:#484f58}
+.notice{background:#9e6a0322;border:1px solid #9e6a0355;border-radius:8px;padding:12px;font-size:12px;color:#d29922;line-height:1.6;margin-bottom:12px}
+a{color:#58a6ff}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏛️ 国泰海通全天候策略</h1>
+  <p>CI011001.WI · 逆向复刻 · 非官方</p>
+</div>
+
+<div class="tabbar">
+  <button class="active" onclick="showTab(0)">📋 规则</button>
+  <button onclick="showTab(1)">💼 资产</button>
+  <button onclick="showTab(2)">📊 矩阵</button>
+  <button onclick="showTab(3)">⚖️ 权重</button>
+  <button onclick="showTab(4)">📈 净值</button>
+  <button onclick="showTab(5)">🔴 最新</button>
+</div>
+
+<!-- Tab 0: 规则 -->
+<div class="page active" id="tab0">
+  <div class="notice">⚠️ 本页为公众号文章《拆解国泰海通全天候》的<strong>独立复刻</strong>，非官方公式。数据来自 Tushare，回测区间 2018-04 至 2026-12。</div>
+  <div class="card">
+    <h3>四条规则</h3>
+    <div class="rule">
+      <span class="rule-num">1</span>
+      <span class="rule-title">20 日调仓时钟</span>
+      <div class="rule-desc">每 20 个交易日调仓，基日 2009-01-08。T-2 收盘算信号 → T-1 收盘换仓 → T 日生效。</div>
+    </div>
+    <div class="rule">
+      <span class="rule-num">2</span>
+      <span class="rule-title">风险平价 × 1.65 倍</span>
+      <div class="rule-desc">200 日协方差，6 资产各担 1/6 风险。权重 ×1.65，超出部分按货基利率融资（现金为负）。</div>
+    </div>
+    <div class="rule">
+      <span class="rule-num">3</span>
+      <span class="rule-title">42 日趋势开关</span>
+      <div class="rule-desc">非债券资产：收盘价 > MA42 则持有，< MA42 则清零转现金。<strong>仅在调仓日检查</strong>。债券不设开关。</div>
+    </div>
+    <div class="rule">
+      <span class="rule-num">4</span>
+      <span class="rule-title">封顶布林带止损</span>
+      <div class="rule-desc">每日收盘检查：跌破 max(MA42×0.983, MA42−1.5σ42) → 次日清仓，等下次调仓再判断。</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>策略本质</h3>
+    <div class="rule-desc" style="font-size:13px;line-height:1.8">
+      一只<strong style="color:#58a6ff">加了杠杆的国开债基金</strong>，偶尔做点多资产增强。<br><br>
+      债券平均权重 ~116%（2026 年 128%），其他 5 类资产合计仅 ~44% 名义仓位，却承担 5/6 的风险。<br><br>
+      择时不是收益放大器，是<strong style="color:#3fb950">减震器</strong>：收益与满仓静态相当，但回撤从 -19% 压到 -3%。
+    </div>
+  </div>
+</div>
+
+<!-- Tab 1: 资产 -->
+<div class="page" id="tab1">
+  <div class="card">
+    <h3>六类资产 + 现金</h3>
+    <table>
+      <tr><th>资产</th><th class="num">年化收益</th><th class="num">年化波动</th><th>角色</th></tr>
+      <tr><td><span class="asset-tag bond">国开债 7-10</span></td><td class="num" id="ar-bond">-</td><td class="num" id="vol-bond">-</td><td>底盘（无趋势开关）</td></tr>
+      <tr><td><span class="asset-tag eq">沪深300</span></td><td class="num" id="ar-hs">-</td><td class="num" id="vol-hs">-</td><td>A股权益</td></tr>
+      <tr><td><span class="asset-tag eq">标普500</span></td><td class="num" id="ar-sp">-</td><td class="num" id="vol-sp">-</td><td>美股权益（美元）</td></tr>
+      <tr><td><span class="asset-tag cmd">黄金</span></td><td class="num" id="ar-au">-</td><td class="num" id="vol-au">-</td><td>贵金属</td></tr>
+      <tr><td><span class="asset-tag cmd">沪铜</span></td><td class="num" id="ar-cu">-</td><td class="num" id="vol-cu">-</td><td>工业金属</td></tr>
+      <tr><td><span class="asset-tag cmd">原油</span></td><td class="num" id="ar-sc">-</td><td class="num" id="vol-sc">-</td><td>能源</td></tr>
+    </table>
+    <div style="margin-top:10px;font-size:12px;color:#8b949e">收益口径：债券=931472.CSI 全收益，沪深300=H00300.CSI 全收益，标普=SPX 美元，商品=南华指数。信号用价格指数。</div>
+  </div>
+  <div class="card">
+    <h3>回测表现（2018-04 至今）</h3>
+    <div class="stat-grid">
+      <div class="stat-item"><div class="stat-val" id="s-ann">-</div><div class="stat-lbl">年化收益</div></div>
+      <div class="stat-item"><div class="stat-val" id="s-vol">-</div><div class="stat-lbl">年化波动</div></div>
+      <div class="stat-item"><div class="stat-val" id="s-sharpe">-</div><div class="stat-lbl">夏普比率</div></div>
+      <div class="stat-item"><div class="stat-val" id="s-mdd">-</div><div class="stat-lbl">最大回撤</div></div>
+    </div>
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #21262d">
+        <span style="color:#8b949e">等权 6 资产（对照）</span>
+        <span id="eq-stat" style="color:#c9d1d9">-</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>分年收益</h3>
+    <table id="annual-ret-table"><tr><th>年份</th><th class="num">策略</th></tr></table>
+  </div>
+</div>
+
+<!-- Tab 2: 矩阵 -->
+<div class="page" id="tab2">
+  <div class="card">
+    <h3>相关系数矩阵（2018-04 至今）</h3>
+    <div style="overflow-x:auto"><table id="corr-table"></table></div>
+  </div>
+  <div class="card">
+    <h3>年化协方差矩阵 ×10⁴</h3>
+    <div style="overflow-x:auto"><table id="cov-table"></table></div>
+  </div>
+</div>
+
+<!-- Tab 3: 权重 -->
+<div class="page" id="tab3">
+  <div class="card">
+    <h3>历史各资产权重（每次调仓日）</h3>
+    <div class="chart-box-tall"><canvas id="weightsChart"></canvas></div>
+    <div style="margin-top:8px;font-size:11px;color:#484f58">堆叠面积图。债券（蓝）常年 100%+，非债资产（彩色）时有时无。现金（灰）为负 = 融资。</div>
+  </div>
+  <div class="card">
+    <h3>分年平均权重</h3>
+    <div style="overflow-x:auto"><table id="annual-w-table"></table></div>
+  </div>
+</div>
+
+<!-- Tab 4: 净值 -->
+<div class="page" id="tab4">
+  <div class="card">
+    <h3>策略净值 vs 等权对照</h3>
+    <div class="chart-box-tall"><canvas id="navChart"></canvas></div>
+    <div style="margin-top:8px;font-size:11px;color:#484f58">蓝=本策略（风险平价×1.65+趋势开关），绿=等权6资产。2018-04=1.0</div>
+  </div>
+</div>
+
+<!-- Tab 5: 最新 -->
+<div class="page" id="tab5">
+  <div class="card">
+    <h3>🔴 最新权重 <span id="last-date" style="color:#8b949e;font-size:12px"></span></h3>
+    <div id="latest-weights"></div>
+  </div>
+  <div class="card">
+    <h3>趋势开关状态</h3>
+    <div id="trend-status"></div>
+  </div>
+  <div class="card">
+    <h3>当前组合实质</h3>
+    <div id="portfolio-summary" style="font-size:14px;line-height:2"></div>
+  </div>
+  <div class="notice">下一个调仓日：约 20 个交易日后。融资成本按货基利率 ~1% 计。</div>
+</div>
+
+<div class="footer">数据：Tushare · 复刻：Lynn · 仅供研究，不构成投资建议</div>
+
+<script>
+let DATA=null;
+fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;init();});
+
+const C={bond:'#58a6ff',hs:'#3fb950',sp:'#d29922',au:'#f0f6fc',cu:'#f85149',sc:'#bc8cff',cash:'#484f58'};
+const CN={bond:'国开债7-10',hs:'沪深300',sp:'标普500',au:'黄金',cu:'沪铜',sc:'原油',cash:'现金/融资'};
+
+function showTab(i){
+  document.querySelectorAll('.page').forEach((p,j)=>p.classList.toggle('active',i===j));
+  document.querySelectorAll('.tabbar button').forEach((b,j)=>b.classList.toggle('active',i===j));
+  window.scrollTo(0,0);
+}
+
+function init(){
+  // Tab1 assets
+  for(const a of ['bond','hs','sp','au','cu','sc']){
+    const n=CN[a];
+    document.getElementById('ar-'+a).textContent=(DATA.ann_ret[n]>=0?'+':'')+DATA.ann_ret[n]+'%';
+    document.getElementById('vol-'+a).textContent=DATA.vol[n]+'%';
+  }
+  document.getElementById('s-ann').textContent=DATA.stats.strat.ann+'%';
+  document.getElementById('s-vol').textContent=DATA.stats.strat.vol+'%';
+  document.getElementById('s-sharpe').textContent=DATA.stats.strat.sharpe;
+  document.getElementById('s-mdd').textContent=DATA.stats.strat.mdd+'%';
+  document.getElementById('eq-stat').textContent=`${DATA.stats.eq.ann}% / 波动${DATA.stats.eq.vol}% / 夏普${DATA.stats.eq.sharpe} / 回撤${DATA.stats.eq.mdd}%`;
+
+  // annual ret
+  let html='';
+  for(const[y,v]of Object.entries(DATA.annual_ret)){
+    const c=v>=0?'#3fb950':'#f85149';
+    html+=`<tr><td>${y}</td><td class="num" style="color:${c}">${v}%</td></tr>`;
+  }
+  document.getElementById('annual-ret-table').innerHTML='<tr><th>年份</th><th class="num">策略收益</th></tr>'+html;
+
+  // Tab2 matrices
+  buildMatrix('corr-table',DATA.corr,(v)=>v.toFixed(2),true);
+  buildMatrix('cov-table',DATA.cov,(v)=>v.toFixed(0),false);
+
+  // Tab3 weights chart
+  buildWeightsChart();
+
+  // annual weights table
+  let aw='<tr><th>年</th>';
+  for(const a of ['bond','hs','sp','au','cu','sc']) aw+=`<th class="num">${CN[a]}</th>`;
+  aw+='</tr>';
+  for(const[y,row]of Object.entries(DATA.annual_weights)){
+    aw+=`<tr><td>${y}</td>`;
+    for(const a of ['bond','hs','sp','au','cu','sc']) aw+=`<td class="num">${row[CN[a]]}%</td>`;
+    aw+='</tr>';
+  }
+  document.getElementById('annual-w-table').innerHTML=aw;
+
+  // Tab4 nav chart
+  buildNavChart();
+
+  // Tab5 latest
+  document.getElementById('last-date').textContent='('+DATA.last.date+' 调仓)';
+  const keys=['国开债7-10','沪深300','标普500','黄金','沪铜','原油'];
+  let lw='';
+  for(const name of keys){
+    const vv=DATA.last.weights[name];
+    const pct=Math.min(Math.abs(vv),150)/150*100;
+    const color=C[Object.keys(CN).find(k=>CN[k]===name)];
+    lw+=`<div class="latest-w"><div style="flex:1"><div class="w-name">${name}</div><div class="w-bar"><div class="w-fill" style="width:${pct}%;background:${color}"></div></div></div><div class="w-val" style="color:${color}">${vv}%</div></div>`;
+  }
+  // cash
+  const cv=DATA.last.cash;
+  const cc=cv<0?'#f85149':'#3fb950';
+  lw+=`<div class="latest-w"><div style="flex:1"><div class="w-name">现金/融资</div><div class="w-bar"><div class="w-fill" style="width:${Math.min(Math.abs(cv),150)/150*100}%;background:#484f58"></div></div></div><div class="w-val" style="color:${cc}">${cv}%</div></div>`;
+  document.getElementById('latest-weights').innerHTML=lw;
+
+  // trend
+  let ts='';
+  for(const name of keys){
+    if(name==='国开债7-10'){
+      ts+=`<div class="latest-w"><span class="w-name">${name}</span><span class="badge on">常开</span></div>`;
+      continue;
+    }
+    const on=DATA.last.trend[name];
+    ts+=`<div class="latest-w"><span class="w-name">${name}</span><span class="badge ${on?'on':'off'}">${on?'开':'关'}</span></div>`;
+  }
+  document.getElementById('trend-status').innerHTML=ts;
+
+  // summary
+  const bondW=DATA.last.weights['国开债7-10'];
+  const nonBond=['沪深300','标普500','黄金','沪铜','原油'].reduce((s,a)=>s+DATA.last.weights[a],0);
+  document.getElementById('portfolio-summary').innerHTML=
+    `≈ <strong style="color:#58a6ff">${bondW}% 国开债</strong> + ${nonBond.toFixed(1)}% 其他资产 ${DATA.last.cash}% 货基融资<br>`+
+    `10Y 国开 ~1.61%，久期 6-7 年<br>`+
+    `利率 ±30bp → 组合 ∓${(bondW*6.5*0.003).toFixed(1)}%`;
+}
+
+function buildMatrix(id,data,fmt,isCorr){
+  const assets=['国开债7-10','沪深300','标普500','黄金','沪铜','原油'];
+  let h='<tr><th></th>'+assets.map(a=>`<th class="num">${a.slice(0,2)}</th>`).join('')+'</tr>';
+  for(const a of assets){
+    h+=`<tr><td>${a}</td>`;
+    for(const b of assets){
+      const v=data[a][b];
+      let bg='';
+      if(isCorr){
+        const inten=Math.abs(v);
+        bg=v>0?`background:rgba(63,185,80,${inten*0.3})`:`background:rgba(248,81,73,${inten*0.3})`;
+      }
+      h+=`<td class="num" style="${bg}">${fmt(v)}</td>`;
+    }
+    h+='</tr>';
+  }
+  document.getElementById(id).innerHTML=h;
+}
+
+function buildWeightsChart(){
+  const ctx=document.getElementById('weightsChart').getContext('2d');
+  const ds=[];
+  const allKeys=['bond','hs','sp','au','cu','sc','cash'];
+  for(const a of allKeys){
+    const key=a==='cash'?'cash':CN[a];
+    const label=CN[a];
+    ds.push({label,data:DATA.weights.series[key]||DATA.weights.cash,backgroundColor:C[a]+'99',borderColor:C[a],borderWidth:1,fill:true,stack:'s'});
+  }
+  new Chart(ctx,{type:'line',data:{labels:DATA.weights.datasets,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:'#c9d1d9',boxWidth:12,font:{size:11}}}},
+      scales:{x:{ticks:{color:'#8b949e',maxTicksLimit:8},grid:{color:'#21262d'}},
+              y:{ticks:{color:'#8b949e',callback:v=>v+'%'},grid:{color:'#21262d'},stacked:true}},
+      elements:{point:{radius:0},line:{tension:0.3}}}});
+}
+
+function buildNavChart(){
+  const ctx=document.getElementById('navChart').getContext('2d');
+  new Chart(ctx,{type:'line',data:{labels:DATA.nav.dates,datasets:[
+    {label:'本策略',data:DATA.nav.strat,borderColor:'#58a6ff',backgroundColor:'#58a6ff22',fill:true,pointRadius:0,borderWidth:2,tension:0.3},
+    {label:'等权6资产',data:DATA.nav.eq,borderColor:'#3fb950',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]}
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#c9d1d9',boxWidth:12}}},
+    scales:{x:{ticks:{color:'#8b949e',maxTicksLimit:8},grid:{color:'#21262d'}},
+            y:{ticks:{color:'#8b949e'},grid:{color:'#21262d'},type:'logarithmic'}},
+    elements:{point:{radius:0}}}});
+}
+</script>
+</body>
+</html>
