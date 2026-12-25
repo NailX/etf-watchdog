@@ -154,6 +154,11 @@ a{color:#58a6ff}
 <!-- Tab 3: 权重 -->
 <div class="page" id="tab3">
   <div class="card">
+    <h3>持仓日历（2019-2026）</h3>
+    <div id="calendar-chart" style="overflow-x:auto"></div>
+    <div style="margin-top:8px;font-size:11px;color:#484f58">有色 = 该月持有（颜色深浅≈仓位大小），灰色 = 未持有。横向滑动查看全部年份。</div>
+  </div>
+  <div class="card">
     <h3>历史各资产权重（每次调仓日）</h3>
     <div class="chart-box-tall"><canvas id="weightsChart"></canvas></div>
     <div style="margin-top:8px;font-size:11px;color:#484f58">堆叠面积图。债券（蓝）常年 100%+，非债资产（彩色）时有时无。现金（灰）为负 = 融资。</div>
@@ -193,8 +198,8 @@ a{color:#58a6ff}
 <div class="footer">数据：Tushare · 复刻：Lynn · 仅供研究，不构成投资建议</div>
 
 <script>
-let DATA=null;
-fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;init();});
+let DATA=null, CAL=null;
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('calendar.json').then(r=>r.json())]).then(([d,c])=>{DATA=d;CAL=c;init();});
 
 const C={bond:'#58a6ff',hs:'#3fb950',sp:'#d29922',au:'#f0f6fc',cu:'#f85149',sc:'#bc8cff',cash:'#484f58'};
 const CN={bond:'国开债7-10',hs:'沪深300',sp:'标普500',au:'黄金',cu:'沪铜',sc:'原油',cash:'现金/融资'};
@@ -230,7 +235,8 @@ function init(){
   buildMatrix('corr-table',DATA.corr,(v)=>v.toFixed(2),true);
   buildMatrix('cov-table',DATA.cov,(v)=>v.toFixed(0),false);
 
-  // Tab3 weights chart
+  // Tab3 calendar + weights
+  buildCalendar();
   buildWeightsChart();
 
   // annual weights table
@@ -282,6 +288,33 @@ function init(){
     `≈ <strong style="color:#58a6ff">${bondW}% 国开债</strong> + ${nonBond.toFixed(1)}% 其他资产 ${DATA.last.cash}% 货基融资<br>`+
     `10Y 国开 ~1.61%，久期 6-7 年<br>`+
     `利率 ±30bp → 组合 ∓${(bondW*6.5*0.003).toFixed(1)}%`;
+}
+
+function buildCalendar(){
+  const el=document.getElementById('calendar-chart');
+  const months=CAL.months, assets=CAL.assets, w=CAL.weights;
+  const cellW=52, cellH=22, labelW=64, labelH=20;
+  const Wpx=labelW+months.length*cellW, Hpx=labelH+assets.length*cellH;
+  let svg=`<svg width="${Wpx}" height="${Hpx}" style="min-width:${Wpx}px;display:block">`;
+  // month labels (every 6th)
+  for(let i=0;i<months.length;i++){
+    if(i%6===0) svg+=`<text x="${labelW+i*cellW+2}" y="14" fill="#8b949e" font-size="10">${months[i]}</text>`;
+  }
+  // asset rows
+  const colors={'国开债7-10':'#58a6ff','沪深300':'#3fb950','标普500':'#d29922','黄金':'#f0f6fc','沪铜':'#f85149','原油':'#bc8cff'};
+  for(let j=0;j<assets.length;j++){
+    svg+=`<text x="2" y="${labelH+j*cellH+15}" fill="#8b949e" font-size="11">${assets[j]}</text>`;
+    for(let i=0;i<months.length;i++){
+      const v=w[i][j];
+      const held=v>0.05;
+      const color=held?colors[assets[j]]:'#21262d';
+      const opacity=held?Math.min(0.25+v/130,1):1;
+      svg+=`<rect x="${labelW+i*cellW}" y="${labelH+j*cellH+2}" width="${cellW-2}" height="${cellH-4}" rx="3" fill="${color}" opacity="${held?opacity:1}"/>`;
+      if(held&&v>1) svg+=`<text x="${labelW+i*cellW+cellW/2}" y="${labelH+j*cellH+15}" fill="#0d1117" font-size="9" text-anchor="middle" font-weight="bold">${v}</text>`;
+    }
+  }
+  svg+='</svg>';
+  el.innerHTML=svg;
 }
 
 function buildMatrix(id,data,fmt,isCorr){
