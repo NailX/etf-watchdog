@@ -155,8 +155,12 @@ a{color:#58a6ff}
 <div class="page" id="tab3">
   <div class="card">
     <h3>历史各资产权重（按月，2019-2026）</h3>
-    <div id="calendar-chart" style="overflow-x:auto"></div>
-    <div style="margin-top:8px;font-size:11px;color:#484f58">有色 = 持有（数字 = 该月平均权重%），灰色 = 未持有。横向滑动查看全部月份。</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button id="sort-asc" class="sort-btn" onclick="toggleSort(false)" style="padding:6px 14px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#c9d1d9;font-size:13px;cursor:pointer">↑ 时间正序</button>
+      <button id="sort-desc" class="sort-btn" onclick="toggleSort(true)" style="padding:6px 14px;border-radius:6px;border:1px solid #58a6ff;background:#58a6ff22;color:#58a6ff;font-size:13px;cursor:pointer">↓ 时间倒序</button>
+    </div>
+    <div id="calendar-chart" style="overflow-x:auto;max-height:70vh;overflow-y:auto"></div>
+    <div style="margin-top:8px;font-size:11px;color:#484f58">有色 = 持有（数字 = 该月平均权重%），灰色 = 未持有。</div>
   </div>
 </div>
 
@@ -269,9 +273,19 @@ function init(){
     `利率 ±30bp → 组合 ∓${(bondW*6.5*0.003).toFixed(1)}%`;
 }
 
+let calDesc=true;
+
+function toggleSort(desc){
+  calDesc=desc;
+  document.getElementById('sort-asc').style.cssText=desc?'padding:6px 14px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#c9d1d9;font-size:13px;cursor:pointer':'padding:6px 14px;border-radius:6px;border:1px solid #58a6ff;background:#58a6ff22;color:#58a6ff;font-size:13px;cursor:pointer';
+  document.getElementById('sort-desc').style.cssText=desc?'padding:6px 14px;border-radius:6px;border:1px solid #58a6ff;background:#58a6ff22;color:#58a6ff;font-size:13px;cursor:pointer':'padding:6px 14px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#c9d1d9;font-size:13px;cursor:pointer';
+  buildCalendar();
+}
 function buildCalendar(){
   const el=document.getElementById('calendar-chart');
   const months=CAL.months, assets=CAL.assets, w=CAL.weights;
+  const idx=[...months.keys()];
+  if(calDesc) idx.reverse();
   const cellW=64, cellH=22, labelW=52, labelH=20;
   const Wpx=labelW+assets.length*cellW, Hpx=labelH+months.length*cellH;
   let svg=`<svg width="${Wpx}" height="${Hpx}" style="min-width:${Wpx}px;display:block">`;
@@ -281,15 +295,16 @@ function buildCalendar(){
   }
   // month rows
   const colors={'国开债7-10':'#58a6ff','沪深300':'#3fb950','标普500':'#d29922','黄金':'#f0f6fc','沪铜':'#f85149','原油':'#bc8cff'};
-  for(let i=0;i<months.length;i++){
-    svg+=`<text x="2" y="${labelH+i*cellH+15}" fill="#8b949e" font-size="10">${months[i]}</text>`;
+  for(let r=0;r<idx.length;r++){
+    const i=idx[r];
+    svg+=`<text x="2" y="${labelH+r*cellH+15}" fill="#8b949e" font-size="10">${months[i]}</text>`;
     for(let j=0;j<assets.length;j++){
       const v=w[i][j];
       const held=v>0.05;
       const color=held?colors[assets[j]]:'#21262d';
       const opacity=held?Math.min(0.25+v/130,1):1;
-      svg+=`<rect x="${labelW+j*cellW}" y="${labelH+i*cellH+2}" width="${cellW-2}" height="${cellH-4}" rx="3" fill="${color}" opacity="${held?opacity:1}"/>`;
-      if(held&&v>1) svg+=`<text x="${labelW+j*cellW+cellW/2}" y="${labelH+i*cellH+15}" fill="#0d1117" font-size="9" text-anchor="middle" font-weight="bold">${v}</text>`;
+      svg+=`<rect x="${labelW+j*cellW}" y="${labelH+r*cellH+2}" width="${cellW-2}" height="${cellH-4}" rx="3" fill="${color}" opacity="${held?opacity:1}"/>`;
+      if(held&&v>1) svg+=`<text x="${labelW+j*cellW+cellW/2}" y="${labelH+r*cellH+15}" fill="#0d1117" font-size="9" text-anchor="middle" font-weight="bold">${v}</text>`;
     }
   }
   svg+='</svg>';
