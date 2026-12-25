@@ -154,18 +154,9 @@ a{color:#58a6ff}
 <!-- Tab 3: 权重 -->
 <div class="page" id="tab3">
   <div class="card">
-    <h3>持仓日历（2019-2026）</h3>
+    <h3>历史各资产权重（按月，2019-2026）</h3>
     <div id="calendar-chart" style="overflow-x:auto"></div>
-    <div style="margin-top:8px;font-size:11px;color:#484f58">有色 = 该月持有（颜色深浅≈仓位大小），灰色 = 未持有。横向滑动查看全部年份。</div>
-  </div>
-  <div class="card">
-    <h3>历史各资产权重（每次调仓日）</h3>
-    <div class="chart-box-tall"><canvas id="weightsChart"></canvas></div>
-    <div style="margin-top:8px;font-size:11px;color:#484f58">堆叠面积图。债券（蓝）常年 100%+，非债资产（彩色）时有时无。现金（灰）为负 = 融资。</div>
-  </div>
-  <div class="card">
-    <h3>分年平均权重</h3>
-    <div style="overflow-x:auto"><table id="annual-w-table"></table></div>
+    <div style="margin-top:8px;font-size:11px;color:#484f58">有色 = 持有（数字 = 该月平均权重%），灰色 = 未持有。横向滑动查看全部月份。</div>
   </div>
 </div>
 
@@ -235,20 +226,8 @@ function init(){
   buildMatrix('corr-table',DATA.corr,(v)=>v.toFixed(2),true);
   buildMatrix('cov-table',DATA.cov,(v)=>v.toFixed(0),false);
 
-  // Tab3 calendar + weights
+  // Tab3 calendar
   buildCalendar();
-  buildWeightsChart();
-
-  // annual weights table
-  let aw='<tr><th>年</th>';
-  for(const a of ['bond','hs','sp','au','cu','sc']) aw+=`<th class="num">${CN[a]}</th>`;
-  aw+='</tr>';
-  for(const[y,row]of Object.entries(DATA.annual_weights)){
-    aw+=`<tr><td>${y}</td>`;
-    for(const a of ['bond','hs','sp','au','cu','sc']) aw+=`<td class="num">${row[CN[a]]}%</td>`;
-    aw+='</tr>';
-  }
-  document.getElementById('annual-w-table').innerHTML=aw;
 
   // Tab4 nav chart
   buildNavChart();
@@ -334,24 +313,6 @@ function buildMatrix(id,data,fmt,isCorr){
     h+='</tr>';
   }
   document.getElementById(id).innerHTML=h;
-}
-
-function buildWeightsChart(){
-  const ctx=document.getElementById('weightsChart').getContext('2d');
-  const ds=[];
-  const allKeys=['bond','hs','sp','au','cu','sc','cash'];
-  for(const a of allKeys){
-    const key=a==='cash'?'cash':CN[a];
-    const label=CN[a];
-    ds.push({label,data:DATA.weights.series[key]||DATA.weights.cash,backgroundColor:C[a]+'99',borderColor:C[a],borderWidth:1,fill:true,stack:'s'});
-  }
-  new Chart(ctx,{type:'line',data:{labels:DATA.weights.datasets,datasets:ds},
-    options:{responsive:true,maintainAspectRatio:false,
-      interaction:{mode:'index',intersect:false},
-      plugins:{legend:{labels:{color:'#c9d1d9',boxWidth:12,font:{size:11}}}},
-      scales:{x:{ticks:{color:'#8b949e',maxTicksLimit:8},grid:{color:'#21262d'}},
-              y:{ticks:{color:'#8b949e',callback:v=>v+'%'},grid:{color:'#21262d'},stacked:true}},
-      elements:{point:{radius:0},line:{tension:0.3}}}});
 }
 
 function buildNavChart(){
