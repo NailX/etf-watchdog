@@ -167,9 +167,9 @@ a{color:#58a6ff}
 <!-- Tab 4: 净值 -->
 <div class="page" id="tab4">
   <div class="card">
-    <h3>策略净值 vs 等权对照</h3>
+    <h3>策略净值 vs 等权对照 vs 沪深300</h3>
     <div class="chart-box-tall"><canvas id="navChart"></canvas></div>
-    <div style="margin-top:8px;font-size:11px;color:#484f58">蓝=本策略（风险平价×1.65+趋势开关），绿=等权6资产。2018-04=1.0</div>
+    <div style="margin-top:8px;font-size:11px;color:#484f58">蓝=本策略（风险平价×1.65+趋势开关），绿=等权6资产，橙=沪深300全收益。2018-04=1.0</div>
   </div>
 </div>
 
@@ -334,7 +334,8 @@ function buildNavChart(){
   const ctx=document.getElementById('navChart').getContext('2d');
   new Chart(ctx,{type:'line',data:{labels:DATA.nav.dates,datasets:[
     {label:'本策略',data:DATA.nav.strat,borderColor:'#58a6ff',backgroundColor:'#58a6ff22',fill:true,pointRadius:0,borderWidth:2,tension:0.3},
-    {label:'等权6资产',data:DATA.nav.eq,borderColor:'#3fb950',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]}
+    {label:'等权6资产',data:DATA.nav.eq,borderColor:'#3fb950',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]},
+    {label:'沪深300全收益',data:DATA.nav.hs300,borderColor:'#d29922',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[3,3]}
   ]},options:{responsive:true,maintainAspectRatio:false,
     plugins:{legend:{labels:{color:'#c9d1d9',boxWidth:12}}},
     scales:{x:{ticks:{color:'#8b949e',maxTicksLimit:8},grid:{color:'#21262d'}},
