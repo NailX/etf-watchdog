@@ -240,7 +240,7 @@ a{color:#58a6ff}
 
 <script>
 let DATA=null, CAL=null;
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('calendar.json').then(r=>r.json())]).then(([d,c])=>{DATA=d;CAL=c;init();});
+Promise.all([fetch('data.json?v='+Date.now()).then(r=>r.json()),fetch('calendar.json?v='+Date.now()).then(r=>r.json())]).then(([d,c])=>{DATA=d;CAL=c;init();});
 
 const C={bond:'#58a6ff',hs:'#3fb950',sp:'#d29922',au:'#f0f6fc',cu:'#f85149',sc:'#bc8cff',cash:'#484f58'};
 const CN={bond:'国开债7-10',hs:'沪深300',sp:'标普500',au:'黄金',cu:'沪铜',sc:'原油',cash:'现金/融资'};
