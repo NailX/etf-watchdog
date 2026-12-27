@@ -101,6 +101,35 @@ a{color:#58a6ff}
       择时不是收益放大器，是<strong style="color:#3fb950">减震器</strong>：收益与满仓静态相当，但回撤从 -19% 压到 -3%。
     </div>
   </div>
+  <div class="card">
+    <h3>2026 收益拆解（截至 12/15）</h3>
+    <table>
+      <tr><th>来源</th><th class="num">贡献</th><th class="num">占比</th></tr>
+      <tr><td><span class="asset-tag bond">国开债</span></td><td class="num">+5.69%</td><td class="num">52%</td></tr>
+      <tr><td><span class="asset-tag cmd">原油</span></td><td class="num">+4.10%</td><td class="num">37.5%</td></tr>
+      <tr><td><span class="asset-tag eq">标普500</span></td><td class="num">+0.81%</td><td class="num">7.4%</td></tr>
+      <tr><td><span class="asset-tag cmd">沪铜</span></td><td class="num">+0.52%</td><td class="num">4.8%</td></tr>
+      <tr><td><span class="asset-tag eq">沪深300</span></td><td class="num">+0.20%</td><td class="num">1.8%</td></tr>
+      <tr><td><span class="asset-tag cmd">黄金</span></td><td class="num">+0.02%</td><td class="num">0.2%</td></tr>
+      <tr><td>现金/融资</td><td class="num">-0.41%</td><td class="num">-3.7%</td></tr>
+    </table>
+    <div style="margin-top:10px;font-size:12px;color:#8b949e">
+      债券赚久期（10Y国开 2.00%→1.61%），原油赚趋势（3月单月+47%）。<br>
+      杠杆 1.65x → 债券贡献从 3.46% 放大到 5.69%。
+    </div>
+  </div>
+  <div class="card">
+    <h3>2027 年三档情景</h3>
+    <table>
+      <tr><th>情景</th><th class="num">预期收益</th><th>条件</th></tr>
+      <tr><td><span class="badge on">乐观</span></td><td class="num">7% ~ 9%</td><td>再降息 + 商品趋势延续</td></tr>
+      <tr><td><span class="badge" style="background:#9e6a0333;color:#d29922">中性</span></td><td class="num">3% ~ 5%</td><td>债券贡献 ~2%，趋势添 1-2%</td></tr>
+      <tr><td><span class="badge off">悲观</span></td><td class="num">-2% ~ 1%</td><td>长端利率上行 + 风险资产阴跌</td></tr>
+    </table>
+    <div style="margin-top:10px;font-size:12px;color:#8b949e">
+      ⚠️ 10Y国债 1.49%（2005年来 0.1% 分位），利率下行空间已极窄。
+    </div>
+  </div>
 </div>
 
 <!-- Tab 1: 资产 -->
@@ -131,6 +160,23 @@ a{color:#58a6ff}
         <span style="color:#8b949e">等权 6 资产（对照）</span>
         <span id="eq-stat" style="color:#c9d1d9">-</span>
       </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #21262d">
+        <span style="color:#8b949e">沪深300全收益（对照）</span>
+        <span id="hs-stat" style="color:#c9d1d9">-</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>择时价值（2020 年至今）</h3>
+    <table>
+      <tr><th>指标</th><th class="num">完整规则</th><th class="num">满仓静态</th></tr>
+      <tr><td>年化收益</td><td class="num">10.16%</td><td class="num">10.51%</td></tr>
+      <tr><td>年化波动</td><td class="num" style="color:#3fb950">4.09%</td><td class="num">5.72%</td></tr>
+      <tr><td>最大回撤</td><td class="num" style="color:#3fb950">-3%</td><td class="num">-9.1%</td></tr>
+      <tr><td>夏普比率</td><td class="num" style="color:#3fb950">2.48</td><td class="num">1.84</td></tr>
+    </table>
+    <div style="margin-top:10px;font-size:12px;color:#8b949e">
+      择时少赚 0.35%，但波动降 29%、回撤降 67%。<strong>减震器，不是放大器</strong>。
     </div>
   </div>
   <div class="card">
@@ -217,6 +263,7 @@ function init(){
   document.getElementById('s-sharpe').textContent=DATA.stats.strat.sharpe;
   document.getElementById('s-mdd').textContent=DATA.stats.strat.mdd+'%';
   document.getElementById('eq-stat').textContent=`${DATA.stats.eq.ann}% / 波动${DATA.stats.eq.vol}% / 夏普${DATA.stats.eq.sharpe} / 回撤${DATA.stats.eq.mdd}%`;
+  document.getElementById('hs-stat').textContent=`${DATA.stats.hs300.ann}% / 波动${DATA.stats.hs300.vol}% / 夏普${DATA.stats.hs300.sharpe} / 回撤${DATA.stats.hs300.mdd}%`;
 
   // annual ret
   let html='';
