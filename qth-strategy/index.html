@@ -380,9 +380,9 @@ function buildMatrix(id,data,fmt,isCorr){
 function buildNavChart(){
   const ctx=document.getElementById('navChart').getContext('2d');
   new Chart(ctx,{type:'line',data:{labels:DATA.nav.dates,datasets:[
-    {label:'本策略',data:DATA.nav.strat,borderColor:'#58a6ff',backgroundColor:'#58a6ff22',fill:true,pointRadius:0,borderWidth:2,tension:0.3},
-    {label:'等权6资产',data:DATA.nav.eq,borderColor:'#3fb950',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]},
-    {label:'沪深300全收益',data:DATA.nav.hs300,borderColor:'#d29922',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[3,3]}
+    {label:'本策略',data:DATA.nav.series.策略,borderColor:'#58a6ff',backgroundColor:'#58a6ff22',fill:true,pointRadius:0,borderWidth:2,tension:0.3},
+    {label:'等权6资产',data:DATA.nav.series.等权,borderColor:'#3fb950',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]},
+    {label:'沪深300全收益',data:DATA.nav.series.沪深300,borderColor:'#d29922',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[3,3]}
   ]},options:{responsive:true,maintainAspectRatio:false,
     plugins:{legend:{labels:{color:'#c9d1d9',boxWidth:12}}},
     scales:{x:{ticks:{color:'#8b949e',maxTicksLimit:8},grid:{color:'#21262d'}},
